@@ -45,62 +45,67 @@ const SOBRA = {
   C: 'El conductor de control solo une sensores con el Power Pack; no se mezcla con potencia.'
 };
 
-// Etapa 1. Dibujos: elems [{k,x,y,l,z}] y tramos [{a,b,t,hl,off}]
-const DIB_3WAY = { elems: [{ k: 'lum', x: 210, y: 40, l: 'L1', z: 'a' }, { k: 'S3', x: 60, y: 135, l: 'S3-1' }, { k: 'S3', x: 360, y: 135, l: 'S3-2' }] };
+// Etapa 1. Dibujos de sistemas completos (formato ECD01): elems [{k,x,y,l,z}] y tramos [{a,b,t,hl,off,pref,c,lado}].
+// k 'hr' = flecha de home run hacia el tablero (l = circuito). c = conductores del tramo cuando es especial.
+// Los tramos de contexto muestran sus marcas y la etiqueta (R,F+T); el preguntado muestra "?" hasta responder.
+const SIS_SENC = [{ k: 'hr', x: 35, y: 150, l: 'TA-1' }, { k: 'lum', x: 140, y: 60, l: 'L1', z: 'a' }, { k: 'lum', x: 320, y: 60, l: 'L2', z: 'a' }, { k: 'S', x: 140, y: 150, l: 'a' }];
+const dibSenc = hl => ({ elems: SIS_SENC, tramos: [{ a: 1, b: 0, t: 'cola', hl: hl === 'cola' }, { a: 1, b: 2, t: 'controlado', hl: hl === 'controlado' }, { a: 1, b: 3, t: 'apagador', hl: hl === 'apagador' }] });
+const DIB_3WAY = { elems: [{ k: 'hr', x: 330, y: 32, l: 'TA-1' }, { k: 'lum', x: 210, y: 74, l: 'L1', z: 'a' }, { k: 'S3', x: 60, y: 150, l: 'S3-1' }, { k: 'S3', x: 360, y: 150, l: 'S3-2' }] };
+const tramos3 = hl => [{ a: 1, b: 0, t: 'cola', pref: 'v' }, { a: 1, b: 2, t: 'especial', c: ['F', 'T'], hl: hl === 1 }, { a: 2, b: 3, t: 'especial', c: ['R1', 'R2', 'T'], hl: hl === 2 }, { a: 3, b: 1, t: 'especial', c: ['R', 'T'], pref: 'v', hl: hl === 3 }];
 const ETAPA1 = [
   {
     titulo: 'Cola de alimentación', tipo: 'cola', ok: ['F', 'N', 'T'],
-    dib: { elems: [{ k: 'tab', x: 70, y: 95 }, { k: 'lum', x: 330, y: 95, l: 'L1', z: 'a' }], tramos: [{ a: 0, b: 1, t: 'cola', hl: 1, tag: 'TA-1' }] },
+    dib: dibSenc('cola'),
     pregunta: 'El tramo verde sale del tablero TA hacia la primera luminaria del circuito TA-1. ¿Qué conductores lleva?',
     sobra: { R: 'La cola viene directo del tablero, sin pasar por ningún control: todavía no existe retorno.' }
   },
   {
     titulo: 'Potencia controlada', tipo: 'controlado', ok: ['R', 'N', 'T'],
-    dib: { elems: [{ k: 'lum', x: 90, y: 95, l: 'L1', z: 'a' }, { k: 'lum', x: 330, y: 95, l: 'L2', z: 'a' }], tramos: [{ a: 0, b: 1, t: 'controlado', hl: 1 }] },
+    dib: dibSenc('controlado'),
     pregunta: 'L1 y L2 son de la misma zona "a" y se encienden con el mismo apagador. ¿Qué lleva el tramo negro entre ellas?',
     sobra: { F: 'Dentro de la zona las luminarias encienden con el retorno R. La fase permanente solo se agrega si hay un equipo que la necesite, como una luminaria de emergencia.' }
   },
   {
     titulo: 'Tramo al apagador sencillo', tipo: 'apagador', ok: ['F', 'R', 'T'],
-    dib: { elems: [{ k: 'lum', x: 110, y: 55, l: 'L1', z: 'a' }, { k: 'S', x: 330, y: 130, l: 'Sa' }], tramos: [{ a: 0, b: 1, t: 'apagador', hl: 1 }] },
+    dib: dibSenc('apagador'),
     pregunta: 'Del registro de L1 sale el tramo hacia el apagador sencillo de la zona "a". ¿Qué conductores lleva?',
     sobra: { N: 'El apagador no lleva neutro: solo interrumpe la fase y la regresa como retorno (ECD01, p. 8).' },
     falta: { F: 'La fase tiene que subir al apagador: es lo que el apagador interrumpe.', R: 'El retorno es lo que regresa del apagador hacia las luminarias.' }
   },
   {
     titulo: 'Luminaria de emergencia', tipo: 'emergencia', ok: ['F'],
-    dib: { elems: [{ k: 'lum', x: 90, y: 95, l: 'L1', z: 'a' }, { k: 'lumE', x: 330, y: 95, l: 'L2', z: 'a' }], tramos: [{ a: 0, b: 1, t: 'controlado', off: -9 }, { a: 0, b: 1, t: 'emergencia', hl: 1, off: 9 }] },
+    dib: { elems: [SIS_SENC[0], SIS_SENC[1], { k: 'lumE', x: 320, y: 60, l: 'L2', z: 'a' }, SIS_SENC[3]], tramos: [{ a: 1, b: 0, t: 'cola' }, { a: 1, b: 3, t: 'apagador' }, { a: 1, b: 2, t: 'controlado', off: -9 }, { a: 1, b: 2, t: 'emergencia', hl: 1, off: 9, lado: 1 }] },
     pregunta: 'L2 tiene driver de emergencia. Ya le llega el tramo negro (R+N+T). ¿Qué conductor agrega el tramo rojo?',
     sobra: { R: 'El retorno ya llega por el tramo negro. El rojo es la fase sin interrumpir que carga la batería.', N: 'El neutro ya llega con el tramo negro; el rojo solo agrega la fase permanente.', T: 'La tierra ya llega con el tramo negro; el rojo solo agrega la fase permanente.' },
     nota: 'Convención pendiente de confirmar por ingeniería: el tramo rojo representa solo la fase adicional.'
   },
   {
     titulo: 'Control sensor – Power Pack', tipo: 'control', ok: ['C'],
-    dib: { elems: [{ k: 'OS', x: 90, y: 95, l: 'OS-1' }, { k: 'PP', x: 330, y: 95, l: 'PP-1' }], tramos: [{ a: 0, b: 1, t: 'control', hl: 1 }] },
+    dib: { elems: [{ k: 'OS', x: 55, y: 60, l: 'OS-1' }, { k: 'PP', x: 185, y: 60, l: 'PP-1' }, { k: 'lum', x: 320, y: 60, l: 'L1', z: 'a' }, { k: 'lum', x: 320, y: 150, l: 'L2', z: 'a' }, { k: 'hr', x: 185, y: 145, l: 'TA-1' }], tramos: [{ a: 0, b: 1, t: 'control', hl: 1 }, { a: 1, b: 4, t: 'cola' }, { a: 1, b: 2, t: 'controlado' }, { a: 2, b: 3, t: 'controlado' }] },
     pregunta: 'El tramo azul une el sensor de ocupación con su Power Pack. ¿Qué lleva?',
     sobra: { F: 'El sensor no se alimenta del circuito: el Power Pack le da baja tensión y recibe su señal por el cable de control.', N: 'El sensor no lleva neutro del circuito: todo va por el cable de control de baja tensión.', T: 'Este es un cable de control de baja tensión, según fabricante; no es un tramo de potencia.' }
   },
   {
     titulo: 'Three-way: fase al común', tipo: 'especial', ok: ['F', 'T'],
-    dib: { ...DIB_3WAY, tramos: [{ a: 0, b: 1, t: 'especial', hl: 1 }, { a: 1, b: 2, t: 'especial' }, { a: 2, b: 0, t: 'especial' }] },
+    dib: { ...DIB_3WAY, tramos: tramos3(1) },
     pregunta: 'Pasillo con dos three-way. La cola llega a L1. ¿Qué lleva el tramo de L1 al primer three-way (S3-1), donde la fase llega al común?',
     sobra: { R: 'En este arreglo el retorno regresa desde S3-2 por su propio tramo; hacia S3-1 solo sube la fase.', N: 'Ningún apagador lleva neutro.' }
   },
   {
     titulo: 'Three-way: puentes', tipo: 'especial', ok: ['R1', 'R2', 'T'],
-    dib: { ...DIB_3WAY, tramos: [{ a: 0, b: 1, t: 'especial' }, { a: 1, b: 2, t: 'especial', hl: 1 }, { a: 2, b: 0, t: 'especial' }] },
+    dib: { ...DIB_3WAY, tramos: tramos3(2) },
     pregunta: 'Mismo pasillo. ¿Qué lleva el tramo entre los dos three-way?',
     sobra: { F: 'La fase llega solo al común del primer three-way. Entre apagadores viajan los puentes.', R: 'El retorno sale del común de S3-2 hacia la luminaria, no viaja entre los apagadores.', N: 'Ningún apagador lleva neutro.' }
   },
   {
     titulo: 'Three-way: retorno', tipo: 'especial', ok: ['R', 'T'],
-    dib: { ...DIB_3WAY, tramos: [{ a: 0, b: 1, t: 'especial' }, { a: 1, b: 2, t: 'especial' }, { a: 2, b: 0, t: 'especial', hl: 1 }] },
+    dib: { ...DIB_3WAY, tramos: tramos3(3) },
     pregunta: 'Mismo pasillo. ¿Qué lleva el tramo que regresa de S3-2 a la luminaria L1?',
     sobra: { F: 'La fase ya llegó al común de S3-1. Del común de S3-2 sale el retorno.', N: 'Ningún apagador lleva neutro; el neutro llega a L1 con la cola.' }
   },
   {
     titulo: 'Dos zonas, un circuito', tipo: 'cola', ok: ['F', 'N', 'T'],
-    dib: { elems: [{ k: 'lum', x: 90, y: 95, l: 'L1', z: 'a' }, { k: 'lum', x: 330, y: 95, l: 'L3', z: 'b' }], tramos: [{ a: 0, b: 1, t: 'cola', hl: 1 }] },
+    dib: { elems: [{ k: 'hr', x: 35, y: 150, l: 'TA-1' }, { k: 'lum', x: 120, y: 60, l: 'L1', z: 'a' }, { k: 'lum', x: 310, y: 60, l: 'L3', z: 'b' }, { k: 'S', x: 120, y: 150, l: 'a' }, { k: 'S', x: 310, y: 150, l: 'b' }], tramos: [{ a: 1, b: 0, t: 'cola', pref: 'h' }, { a: 1, b: 3, t: 'apagador' }, { a: 2, b: 4, t: 'apagador' }, { a: 1, b: 2, t: 'cola', hl: 1 }] },
     pregunta: 'Las zonas "a" y "b" son del mismo circuito TA-1, pero cada una tiene su apagador. ¿Qué lleva el tramo que une la caja de L1 (zona a) con L3 (zona b)?',
     sobra: { R: 'Si pasas el retorno de la zona a a la zona b, el apagador de "a" también encendería "b". Entre zonas solo pasa la cola (ECD01, p. 5–6).' }
   }

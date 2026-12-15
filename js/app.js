@@ -7,23 +7,41 @@ const App = (() => {
   // ---------- Dibujos ----------
   function elemSVG(e) {
     if (e.k === 'tab') return Sim.tablero(e.x, e.y);
+    if (e.k === 'hr') return `<text x="${e.x}" y="${e.y + (e.y < 40 ? 4 : 20)}" dx="${e.y < 40 ? 8 : 0}" font-size="13" font-weight="700" fill="#555" text-anchor="${e.y < 40 ? 'start' : 'middle'}">${esc(e.l || '')}</text>`;
     if (e.k === 'lum' || e.k === 'lumE') return Sim.lum(e.x, e.y, { emerg: e.k === 'lumE', label: e.l, zona: e.z });
     return Sim.dispositivo(e.k, e.x, e.y, { label: e.l });
   }
+  // Etiqueta de conductores como en la capacitación ECD01: "R,F+T", "R1,R2,N,F+T"
+  const ORD_ETQ = ['R', 'R1', 'R2', 'N', 'F', 'C'];
+  const etiqueta = c => { const v = ORD_ETQ.filter(k => c.includes(k)).join(','); return c.includes('T') ? v + '+T' : v; };
   function tramoSVG(a, b, t, o = {}) {
-    const tc = TIPOS_CABLE[t];
-    const pts = Sim.ruta(a, b, o.off || 0);
+    const tc = TIPOS_CABLE[t], cond = o.cond || tc.cond;
+    const pts = Sim.ruta(a, b, o.off || 0, o.pref);
     const op = o.tenue ? ' opacity=".3"' : '';
     let s = '';
     if (o.hl) s += `<path d="${Sim.d(pts)}" fill="none" stroke="#ffd84d" stroke-width="12" stroke-linejoin="round" opacity=".8"/>`;
     s += `<path d="${Sim.d(pts)}" fill="none" stroke="${tc.color}" stroke-width="${o.hl ? 3.5 : 2.4}" stroke-linejoin="round"${tc.dash ? ` stroke-dasharray="${tc.dash}"` : ''}${op}/>`;
-    if (o.marcas && tc.cond) s += Sim.marcas(pts, tc.cond, tc.color);
+    if (o.flecha) {   // home run: flecha abierta hacia el tablero
+      const [x2, y2] = pts[pts.length - 1], [x1, y1] = pts[pts.length - 2], an = Math.atan2(y2 - y1, x2 - x1);
+      const P = da => `${(x2 - 10 * Math.cos(an + da)).toFixed(1)} ${(y2 - 10 * Math.sin(an + da)).toFixed(1)}`;
+      s += `<path d="M${P(.45)}L${x2} ${y2}L${P(-.45)}" fill="none" stroke="${tc.color}" stroke-width="2"/>`;
+    }
+    if (o.marcas && cond) s += Sim.marcas(pts, cond, tc.color, o.k || 1);
+    if (o.lbl) {
+      const [mx, my, horiz] = Sim.medio(pts), q = o.lbl === '?', k = o.k || 1;
+      const at = horiz ? `x="${mx}" y="${my + ((o.lado || -1) < 0 ? -6 - 9 * k : 12 + 10 * k)}" text-anchor="middle"` : `x="${mx + 5 + 10 * k}" y="${my + 4}" text-anchor="start"`;
+      s += `<text ${at} class="t-cond${q ? ' q' : ''}">${esc(o.lbl)}</text>`;
+    }
     if (o.tag) { const m = Sim.medio(pts); s += `<text x="${m[0] - (o.marcas ? 22 : 0)}" y="${m[1] - 8}" font-size="12" font-weight="700" fill="${tc.color}" text-anchor="middle">${esc(o.tag)}</text>`; }
     return s;
   }
-  function miniDib(sp) {
+  // rev = true muestra también las marcas y la etiqueta del tramo preguntado
+  function miniDib(sp, rev) {
     let s = `<svg class="plano mini" viewBox="0 0 420 180" role="img" aria-label="Detalle de plano">`;
-    sp.tramos.forEach(t => { s += tramoSVG(sp.elems[t.a], sp.elems[t.b], t.t, { hl: t.hl, off: t.off, tenue: !t.hl, tag: t.tag }); });
+    sp.tramos.forEach(t => {
+      const A = sp.elems[t.a], B = sp.elems[t.b], cond = t.c || TIPOS_CABLE[t.t].cond, ver = !t.hl || rev;
+      s += tramoSVG(A, B, t.t, { hl: t.hl, off: t.off, pref: t.pref, cond, lado: t.lado, flecha: B.k === 'hr', marcas: ver, k: 1.4, lbl: ver ? (cond ? etiqueta(cond) : '') : '?' });
+    });
     sp.elems.forEach(e => s += elemSVG(e));
     return s + '</svg>';
   }
@@ -148,7 +166,7 @@ const App = (() => {
     return `<details class="conv"${abierto ? ' open' : ''}><summary>Convenciones de cableado</summary><div class="conv-l">${Object.values(TIPOS_CABLE).map(t => `
       <div class="conv-i"><svg viewBox="0 0 60 14" width="60" height="14"><line x1="2" y1="7" x2="58" y2="7" stroke="${t.color}" stroke-width="4"${t.dash ? ` stroke-dasharray="${t.dash}"` : ''}/></svg>
       <div><b>${t.nombre}</b> <code>${t.cond ? t.cond.join(' + ') : 'según tramo'}</code>${t.provisional ? ' <span class="prov">provisional</span>' : ''}<br><span>${t.uso}</span></div></div>`).join('')}
-      </div><div class="conv-c">${Object.entries(CONDUCTORES).map(([k, c]) => `<span><b style="color:${c.c}">${k}</b> ${c.n}</span>`).join('')}</div></details>`;
+      </div><div class="conv-c">${Object.entries(CONDUCTORES).map(([k, c]) => `<span><i class="dot" style="background:${c.c}"></i><b>${k}</b> ${c.n}</span>`).join('')}</div></details>`;
   }
 
   // ---------- Etapa 1 ----------
@@ -167,7 +185,7 @@ const App = (() => {
               <h2>${ex.titulo}</h2>
               <p>${ex.pregunta}</p>
               <div class="chips" role="group" aria-label="Conductores">${OPC_CONDUCTORES.map(k => `
-                <label class="chip"><input type="checkbox" value="${k}"><span><b style="color:${CONDUCTORES[k].c}">${k}</b> ${CONDUCTORES[k].n}</span></label>`).join('')}
+                <label class="chip"><input type="checkbox" value="${k}"><span><i class="dot" style="background:${CONDUCTORES[k].c}"></i><b>${k}</b> ${CONDUCTORES[k].n}</span></label>`).join('')}
               </div>
               <div class="acc"><button class="btn prim" id="val">Validar</button><button class="btn" id="sig" hidden>Siguiente</button></div>
               <div id="fb" class="fb" aria-live="polite"></div>
@@ -183,6 +201,7 @@ const App = (() => {
           if (!intento) aciertos++;
           fb.className = 'fb bien';
           fb.innerHTML = `<h3>Correcto: ${ex.ok.join(' + ')}</h3><ul>${ex.ok.map(k => `<li><b>${k}</b> — ${CONDUCTORES[k].d}</li>`).join('')}</ul>`;
+          $('.ej-dib svg').outerHTML = miniDib(ex.dib, true);
           $('#val').hidden = true; $('#sig').hidden = false; $('#sig').focus();
           main.querySelectorAll('.chip input').forEach(x => x.disabled = true);
         } else {
@@ -275,5 +294,5 @@ const App = (() => {
   }
   document.addEventListener('DOMContentLoaded', init);
 
-  return { ir, encabezado, tramoSVG, convenciones, cabeza };
+  return { ir, encabezado, tramoSVG, miniDib, convenciones, cabeza };
 })();

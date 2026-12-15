@@ -40,22 +40,22 @@ const Sim = (() => {
 
   // Marcas de conductores sobre la canalización (estilo de planos de la empresa):
   // una raya por conductor y, si lleva T, la marca de tierra en diagonal con pie "_/".
-  function marcas(pts, cond, color = '#111') {
+  function marcas(pts, cond, color = '#111', k = 1) {
     const m = medio(pts); if (!m) return '';
     const [cx, cy, horiz] = m;
     const ux = horiz ? 1 : 0, uy = horiz ? 0 : 1;     // dirección del tramo
-    const nx = -uy, ny = ux;                           // normal
-    const vivos = cond.filter(c => c !== 'T'), n = vivos.length, sep = 4;
-    let s = `<g class="marcas" stroke="${color}" stroke-width="1.3" fill="none">`;
+    const nx = -uy * k, ny = ux * k;                   // normal (escalada)
+    const vivos = cond.filter(c => c !== 'T'), n = vivos.length, sep = 4 * k;
+    let s = `<g class="marcas" stroke="${color}" stroke-width="${1.3 * Math.sqrt(k)}" fill="none">`;
     vivos.forEach((c, i) => {
       const t = (i - (n - 1) / 2) * sep, px = cx + ux * t, py = cy + uy * t;
       const L = c === 'C' ? 4 : 7;
       s += `<line x1="${px - nx * L}" y1="${py - ny * L}" x2="${px + nx * L}" y2="${py + ny * L}"/>`;
     });
     if (cond.includes('T')) {
-      const t = ((n - 1) / 2) * sep + sep + 3, px = cx + ux * t, py = cy + uy * t;
+      const t = ((n - 1) / 2) * sep + sep + 3 * k, px = cx + ux * t, py = cy + uy * t;
       // punto en coordenadas locales (a lo largo del tramo, normal)
-      const P = (a, b) => `${(px + ux * a + nx * b).toFixed(1)} ${(py + uy * a + ny * b).toFixed(1)}`;
+      const P = (a, b) => `${(px + ux * a * k + nx * b).toFixed(1)} ${(py + uy * a * k + ny * b).toFixed(1)}`;
       s += `<path d="M${P(-1, 9)}L${P(5, 9)}L${P(-1, -9)}"/>`;
     }
     return s + '</g>';
