@@ -103,7 +103,8 @@ main{max-width:1320px;margin:auto;padding:16px 16px 60px}
 /* Terminales */
 .herr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
 .cond{min-height:44px;padding:6px 12px;border-radius:8px;border:2px solid var(--c);background:var(--bg);font-weight:600}
-.cond b{color:var(--c)}
+.cond b{color:inherit}
+.cond::before{content:"";display:inline-block;width:18px;height:7px;border-radius:4px;background:var(--c);margin-right:7px;vertical-align:middle;box-shadow:0 0 0 1.5px #9a9a9a}
 .cond[aria-pressed=true]{background:var(--c);color:#fff}.cond[aria-pressed=true] b{color:#fff}
 .sep{flex:1}
 .lienzo{border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
@@ -156,3 +157,7 @@ tr.yo{background:var(--bg2);font-weight:700}
   #p-val{margin-left:0}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+.acc-i{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.acc-i .btn{font-size:13px;padding:6px 10px}
+.aviso-c{color:var(--warn);font-size:13px;margin:4px 0}
+.quiebre{cursor:move}
+.cond .ais{font-size:11px;opacity:.75;font-weight:400}

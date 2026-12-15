@@ -2,13 +2,15 @@
 // Plantas, nombres e identificadores son ficticios.
 
 const CONDUCTORES = {
-  F: { n: 'Fase permanente', c: '#c62828', d: 'Viene del tablero sin interrumpir. Llega al común del apagador, a la entrada del Power Pack o al driver de emergencia.' },
-  N: { n: 'Neutro', c: '#8a8a8a', d: 'Cierra el circuito de regreso al tablero. Lo necesitan la luminaria y el Power Pack, no el apagador mecánico.' },
-  T: { n: 'Tierra', c: '#2e7d32', d: 'Conductor de protección. Debe tener continuidad en todas las cajas y equipos, aunque la luminaria encienda sin él.' },
-  R: { n: 'Retorno', c: '#ef6c00', d: 'Fase controlada: sale del apagador o del Power Pack hacia las luminarias de la zona.' },
-  R1: { n: 'Puente 1', c: '#7b3fb8', d: 'Une un terminal de puente de un three-way con el del otro (o con el four-way).' },
-  R2: { n: 'Puente 2', c: '#1565c0', d: 'Segundo puente: siempre independiente del primero, con un terminal distinto en cada extremo.' },
-  C: { n: 'Control', c: '#0288d1', d: 'Señal de baja tensión entre sensor y Power Pack. Cantidad y colores de conductores según fabricante.' }
+  // c = color del aislamiento según el código de colores 208/120V de las notas de potencia (fase negro, neutro blanco)
+  // y tierra verde. Retorno y puentes no están en esa tabla: colores provisionales.
+  F: { n: 'Fase permanente', c: '#1a1a1a', ais: 'negro', d: 'Viene del tablero sin interrumpir. Llega al común del apagador, a la entrada del Power Pack o al driver de emergencia.' },
+  N: { n: 'Neutro', c: '#8d8d8d', ais: 'blanco', d: 'Cierra el circuito de regreso al tablero. Lo necesitan la luminaria y el Power Pack, no el apagador mecánico.' },
+  T: { n: 'Tierra', c: '#2e7d32', ais: 'verde', d: 'Conductor de protección. Debe tener continuidad en todas las cajas y equipos, aunque la luminaria encienda sin él.' },
+  R: { n: 'Retorno', c: '#c62828', ais: 'rojo', d: 'Fase controlada: sale del apagador o del Power Pack hacia las luminarias de la zona.' },
+  R1: { n: 'Puente 1', c: '#1565c0', ais: 'azul', d: 'Une un terminal de puente de un three-way con el del otro (o con el four-way).' },
+  R2: { n: 'Puente 2', c: '#e65100', ais: 'naranja', d: 'Segundo puente: siempre independiente del primero, con un terminal distinto en cada extremo.' },
+  C: { n: 'Control', c: '#6d4c41', ais: 'según fabricante', d: 'Señal de baja tensión entre sensor y Power Pack. Cantidad y colores de conductores según fabricante.' }
 };
 
 // Convenciones de cableado del plano. Las marcadas "provisional" están pendientes de definir por ingeniería.
@@ -109,16 +111,25 @@ const ETAPA2 = [
   {
     escena: 'sym:S3', pregunta: '¿Qué dispositivo representa este símbolo?',
     op: [
-      { t: 'Apagador sencillo', por: 'El sencillo se dibuja como "S" sin subíndice.' },
+      { t: 'Apagador sencillo', por: 'El sencillo se dibuja como "$" (S cruzada) sin subíndice.' },
       { t: 'Apagador de tres vías (three-way)', ok: 1, por: 'El subíndice 3 indica tres vías: un común y dos terminales de puente.' },
       { t: 'Apagador de cuatro vías (four-way)', por: 'El four-way lleva subíndice 4.' },
       { t: 'Dimmer', por: 'El dimmer lleva subíndice D.' }
     ]
   },
   {
+    escena: 'marcas', pregunta: 'En el plano, la canalización que va de la luminaria al apagador tiene esta marca. ¿Qué indica?',
+    op: [
+      { t: '3 conductores: fase, neutro y retorno', por: 'Al apagador no se lleva neutro. Una raya por conductor: aquí son 2 rayas (fase y retorno) más la marca diagonal de tierra.' },
+      { t: '2 conductores (fase y retorno) más tierra', ok: 1, por: 'Cada raya recta es un conductor activo y la marca diagonal con pie "_/" es el conductor de tierra: F + R + T.' },
+      { t: 'Tubería de 2 pulgadas', por: 'Las rayas no indican el diámetro: indican cuántos conductores van dentro. El diámetro se anota aparte.' },
+      { t: 'Dos circuitos distintos', por: 'Las rayas cuentan conductores, no circuitos. El circuito se identifica con su etiqueta, por ejemplo TA-1.' }
+    ]
+  },
+  {
     escena: 'sym:PP', pregunta: '¿Qué es este elemento?',
     op: [
-      { t: 'Tablero de alumbrado', por: 'El tablero se dibuja como un rectángulo con la mitad rellena.' },
+      { t: 'Tablero de alumbrado', por: 'El tablero se dibuja como un rectángulo largo y delgado con su nombre (TA).' },
       { t: 'Power Pack', ok: 1, por: 'El Power Pack tiene el relevador que conmuta la potencia hacia las luminarias, y alimenta y recibe la señal del sensor.' },
       { t: 'Caja de conexión', por: 'La caja de conexión no lleva la leyenda PP.' },
       { t: 'Sensor de ocupación', por: 'El sensor se dibuja como círculo con OS.' }
@@ -130,7 +141,7 @@ const ETAPA2 = [
       { t: 'Fotocelda', por: 'La fotocelda lleva PC y rayos alrededor: responde a la luz del día, no a la presencia de personas.' },
       { t: 'Sensor de ocupación', ok: 1, por: 'OS = occupancy sensor. Detecta presencia y le avisa al Power Pack.' },
       { t: 'Power Pack', por: 'El Power Pack es el rectángulo PP.' },
-      { t: 'Luminaria de emergencia', por: 'La luminaria de emergencia es una luminaria con una parte rellena y la letra E.' }
+      { t: 'Luminaria de emergencia', por: 'La luminaria de emergencia es el mismo panel dibujado en turquesa con la letra E al centro.' }
     ]
   },
   {

@@ -82,7 +82,19 @@ El motor de simulación y validación está en `js/motor.js`, separado de la int
 - **Morado** (tramo a apagador sencillo, F+R+T), **azul** (control sensor–Power Pack) y **naranja** (tramo especial de three-way) son colores provisionales.
 - **Rojo**: el juego asume que representa solo la fase permanente adicional (F) para la luminaria de emergencia.
 - **Cable de control**: se modela como un solo conductor genérico "C". La cantidad real de conductores depende del fabricante.
-- **Simbología**: S, S3, S4, SD, PP, OS, PC, luminaria y tablero son provisionales hasta homologarlos con la simbología interna.
+- **Simbología**: apagador "$" con subíndice, luminaria panel LED 2x4 con puntos en las esquinas, luminaria con balastro de emergencia en turquesa con "E", cableado de emergencia en rojo, tablero y marcas de conductores (una raya por conductor y "_/" para tierra) siguen el estilo de los planos de iluminación de la empresa. PP, OS y PC siguen provisionales porque esos planos no los incluyen.
+- **Ojo con el subíndice del apagador**: en los planos de data center $1…$4 indica el número de botones; en el juego $3 y $4 indican tres y cuatro vías, como en los planos residenciales. Confirmar con ingeniería cuál convención usar.
+- **Estilo de plano** (Etapa 4): casilla que dibuja todo el cableado en negro y la emergencia en rojo, como en los planos reales; sin marcarla se usan los colores de capacitación de Minor.
+- **Tablero**: rectángulo largo y delgado, como en la simbología general de potencia.
+- **Colores de conductores** (Etapas 3 y 4): código 208/120V de las notas de potencia: fase negro, neutro blanco; tierra verde. Retorno rojo, puentes azul y naranja, y control (café) son provisionales porque esa tabla no los define. En la Etapa 3 las terminales son todas iguales (tornillo gris con su letra) para no confundirlas con los cables.
+- **Cableado por nivel** (Etapa 4): cada nivel solo ofrece los tipos de cableado que usa (por ejemplo, el control sensor–Power Pack solo aparece donde hay Power Pack).
+
+## Cómo dibujar el trazo del cableado (Etapa 4)
+
+- Elige el tipo de cableado, toca el elemento de origen, toca puntos del plano para cada quiebre (se ajustan a 90° o 45°) y termina en el elemento de destino. Retroceso borra el último quiebre; Esc cancela.
+- Sin quiebres, el juego traza la ruta automáticamente y evita pasar por encima de otros elementos.
+- Para corregir un tramo: selecciónalo y usa **Redibujar trazo**, **Agregar quiebre** (luego arrastra el cuadro turquesa) o **Trazo automático**.
+- Si un trazo pasa por encima de una luminaria o control al que no se conecta, el inspector y la validación lo señalan como observación.
 - **Neutro en cajas de apagador**: el juego enseña que el apagador mecánico no lleva neutro (ECD01, p. 8). La disponibilidad de neutro en la caja que pida la normativa aplicable es un tema aparte que conviene revisar.
 - **Power Pack**: se trata como elemento de control, no como medio de desconexión en sentido normativo.
 - **Referencias de página** (p. 5–6, 8, 9, 10, 11, 12, 15): tomadas de la revisión previa de la capacitación. Confírmalas contra el PDF.

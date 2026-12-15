@@ -54,8 +54,10 @@ const Terminales = (() => {
   });
 
   const ETQ = { F: 'Fase', N: 'Neutro', T: 'Tierra', R: 'Retorno', P: 'Puente' };
-  const COL = { F: '#c62828', N: '#8a8a8a', T: '#2e7d32', R: '#ef6c00', P: '#7b3fb8' };
-  const TCOL = { F: '#c62828', N: '#8a8a8a', T: '#2e7d32', L: '#ef6c00', C: '#222', P: '#c9971b' };
+  // Color del conductor = color de aislamiento (código 208/120V: fase negro, neutro blanco; tierra verde).
+  // Las terminales se dibujan todas iguales (tornillo metálico) para no confundirlas con los cables.
+  const COL = { F: CONDUCTORES.F.c, N: CONDUCTORES.N.c, T: CONDUCTORES.T.c, R: CONDUCTORES.R.c, P: CONDUCTORES.R1.c };
+  const AIS = { F: CONDUCTORES.F.ais, N: CONDUCTORES.N.ais, T: CONDUCTORES.T.ais, R: CONDUCTORES.R.ais, P: `${CONDUCTORES.R1.ais} / ${CONDUCTORES.R2.ais}` };
 
   let main, ej, cons, hist, lab, pend, sel, estado, fallos, res;
 
@@ -78,7 +80,7 @@ const Terminales = (() => {
       <div class="cab"><button class="btn link" id="t-volver">← Ejercicios</button><span>Etapa 3 · ${ej.titulo}</span></div>
       <p class="lead">${ej.intro}</p>
       <div class="herr" role="toolbar" aria-label="Conductor">
-        ${Object.keys(ETQ).map(k => `<button class="cond" data-l="${k}" style="--c:${COL[k]}"><b>${k === 'P' ? 'R1/R2' : k}</b> ${ETQ[k]}</button>`).join('')}
+        ${Object.keys(ETQ).map(k => `<button class="cond" data-l="${k}" style="--c:${COL[k]}"><b>${k === 'P' ? 'R1/R2' : k}</b> ${ETQ[k]} <span class="ais">${AIS[k]}</span></button>`).join('')}
         <span class="sep"></span>
         <button class="btn" id="t-undo">Deshacer</button><button class="btn" id="t-del" disabled>Eliminar conductor</button><button class="btn" id="t-clear">Borrar todo</button>
         <button class="btn prim" id="t-val">Validar</button>
@@ -124,7 +126,8 @@ const Terminales = (() => {
     const lit = Motor.encendida(ej, cons, estado);
     let s = Sim.reticula([0, 0, 900, 520]);
     // Tablero y luminaria
-    s += `<rect x="30" y="185" width="140" height="150" fill="#fff" stroke="#222" stroke-width="2"/><path d="M30 185h40v150h-40z" fill="#222"/>
+    s += `<rect x="30" y="185" width="140" height="150" fill="#fff" stroke="#222" stroke-width="2"/>
+      ${Sim.tablero(95, 205, { label: '' })}<text x="70" y="250" font-size="11" fill="#555">interruptor</text><text x="70" y="264" font-size="11" fill="#555">TA-1</text>
       <text x="100" y="176" class="t-cap" text-anchor="middle">TABLERO TA · TA-1</text>`;
     s += `<rect x="380" y="30" width="160" height="80" fill="#fff" stroke="#222" stroke-width="2"/>${Sim.lum(460, 62, { lit })}
       <text x="460" y="22" class="t-cap" text-anchor="middle">LUMINARIA ${lit ? '· ENCENDIDA' : '· APAGADA'}</text>`;
@@ -132,7 +135,8 @@ const Terminales = (() => {
     for (const c of ej.cajas) {
       const on = estado[c.id];
       s += `<g data-d="${c.id}" class="caja-sw"><rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="6" fill="${on ? '#fff6d8' : '#fff'}" stroke="#222" stroke-width="2"/>
-        <text x="${c.x + c.w / 2}" y="${c.y + c.h + 18}" class="t-cap" text-anchor="middle">${esc(c.nom.toUpperCase())} · tocar para operar</text>`;
+        <text x="${c.x + c.w / 2}" y="${c.y + c.h + 18}" class="t-cap" text-anchor="middle">${esc(c.nom.toUpperCase())} · tocar para operar</text>
+        <g transform="translate(${c.x + 20} ${c.y + c.h - 22}) scale(.8)">${Sim.sw(0, 0, c.k, {})}</g>`;
       const P = id => T[`${c.id}.${id}`];
       const ln = (p, q) => `<line x1="${p.x}" y1="${p.y + 12}" x2="${q.x}" y2="${q.y + 12}" stroke="#555" stroke-width="3" stroke-linecap="round"/>`;
       if (c.k === 'S') s += on ? ln(P('C'), P('1')) : `<line x1="${P('C').x}" y1="${P('C').y + 12}" x2="${P('C').x + 35}" y2="${P('C').y + 32}" stroke="#555" stroke-width="3" stroke-linecap="round"/>`;
@@ -145,9 +149,13 @@ const Terminales = (() => {
     cons.forEach((c, k) => {
       const pts = rutaTerm(T[c.a], T[c.b], k), dd = Sim.d(pts);
       const pn = c.lab === 'P' ? np++ % 2 : 0;
-      const col = c.lab === 'P' && pn ? '#1565c0' : COL[c.lab], txt = c.lab === 'P' ? (pn ? 'R2' : 'R1') : c.lab;
+      const col = c.lab === 'P' && pn ? CONDUCTORES.R2.c : COL[c.lab], txt = c.lab === 'P' ? (pn ? 'R2' : 'R1') : c.lab;
       if (sel === k) s += `<path d="${dd}" fill="none" stroke="#ffd84d" stroke-width="11" stroke-linejoin="round"/>`;
-      s += `<g data-w="${k}" class="cable"><path d="${dd}" fill="none" stroke="transparent" stroke-width="14"/><path d="${dd}" fill="none" stroke="${col}" stroke-width="3.2" stroke-linejoin="round"${c.lab === 'N' ? ' stroke-dasharray="10 4"' : ''}/></g>`;
+      // el neutro es blanco: se dibuja como cable blanco con borde gris para que se vea sobre el papel
+      const cuerpo = c.lab === 'N'
+        ? `<path d="${dd}" fill="none" stroke="#6f6f6f" stroke-width="5.4" stroke-linejoin="round"/><path d="${dd}" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`
+        : `<path d="${dd}" fill="none" stroke="${col}" stroke-width="3.2" stroke-linejoin="round"/>`;
+      s += `<g data-w="${k}" class="cable"><path d="${dd}" fill="none" stroke="transparent" stroke-width="14"/>${cuerpo}</g>`;
       const m = Sim.medio(pts);
       s += `<text x="${m[0] + (m[2] ? 0 : 6)}" y="${m[1] - (m[2] ? 5 : 0)}" font-size="11" font-weight="700" fill="${col}">${txt}</text>`;
     });
@@ -155,13 +163,14 @@ const Terminales = (() => {
     for (const t of ej.terms) {
       const p = pend === t.id;
       s += `<g data-t="${t.id}" class="term"><circle cx="${t.x}" cy="${t.y}" r="16" fill="transparent"/>
-        <circle cx="${t.x}" cy="${t.y}" r="${p ? 11 : 8}" fill="${TCOL[t.tipo]}" stroke="${p ? '#10b3ad' : '#fff'}" stroke-width="${p ? 4 : 2}"/>
+        ${p ? `<circle cx="${t.x}" cy="${t.y}" r="13" fill="none" stroke="#10b3ad" stroke-width="4"/>` : ''}
+        <circle cx="${t.x}" cy="${t.y}" r="8" fill="#e9e9e9" stroke="#444" stroke-width="1.6"/><line x1="${t.x - 5}" y1="${t.y}" x2="${t.x + 5}" y2="${t.y}" stroke="#444" stroke-width="1.6"/>
         <text x="${t.x + (t.out === RT ? -16 : 0)}" y="${t.out === UP ? t.y + 26 : t.out === DN ? t.y - 14 : t.y + 4}" font-size="12" font-weight="700" text-anchor="${t.out === RT ? 'end' : 'middle'}" fill="#222">${t.lab}</text></g>`;
     }
     main.querySelector('#t-svg').innerHTML = s;
     main.querySelectorAll('.cond').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === lab));
     main.querySelector('#t-del').disabled = sel == null;
-    main.querySelector('#t-hint').textContent = pend ? `Conductor ${ETQ[lab]}: ahora toca la terminal de destino.` : sel != null ? 'Conductor seleccionado: puedes eliminarlo.' : `Conductor activo: ${ETQ[lab]}. Toca una terminal para empezar. Los terminales oscuros (C) son comunes y los dorados, puentes.`;
+    main.querySelector('#t-hint').textContent = pend ? `Conductor ${ETQ[lab]}: ahora toca la terminal de destino.` : sel != null ? 'Conductor seleccionado: puedes eliminarlo.' : `Conductor activo: ${ETQ[lab]}. Toca una terminal para empezar. Lee la letra de cada terminal: C = común, 1 y 2 = puentes, T = tierra, L = línea de la luminaria.`;
   }
 
   function validar() {

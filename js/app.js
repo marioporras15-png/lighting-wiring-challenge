@@ -16,8 +16,9 @@ const App = (() => {
     const op = o.tenue ? ' opacity=".3"' : '';
     let s = '';
     if (o.hl) s += `<path d="${Sim.d(pts)}" fill="none" stroke="#ffd84d" stroke-width="12" stroke-linejoin="round" opacity=".8"/>`;
-    s += `<path d="${Sim.d(pts)}" fill="none" stroke="${tc.color}" stroke-width="${o.hl ? 4 : 3}" stroke-linejoin="round"${tc.dash ? ` stroke-dasharray="${tc.dash}"` : ''}${op}/>`;
-    if (o.tag) { const m = Sim.medio(pts); s += `<text x="${m[0]}" y="${m[1] - 8}" font-size="12" font-weight="700" fill="${tc.color}" text-anchor="middle">${esc(o.tag)}</text>`; }
+    s += `<path d="${Sim.d(pts)}" fill="none" stroke="${tc.color}" stroke-width="${o.hl ? 3.5 : 2.4}" stroke-linejoin="round"${tc.dash ? ` stroke-dasharray="${tc.dash}"` : ''}${op}/>`;
+    if (o.marcas && tc.cond) s += Sim.marcas(pts, tc.cond, tc.color);
+    if (o.tag) { const m = Sim.medio(pts); s += `<text x="${m[0] - (o.marcas ? 22 : 0)}" y="${m[1] - 8}" font-size="12" font-weight="700" fill="${tc.color}" text-anchor="middle">${esc(o.tag)}</text>`; }
     return s;
   }
   function miniDib(sp) {
@@ -56,9 +57,13 @@ const App = (() => {
       const m = (x, y, l) => `<circle cx="${x}" cy="${y}" r="13" fill="#fff" stroke="#3b1f7a" stroke-width="2" stroke-dasharray="3 2"/><text x="${x}" y="${y + 5}" font-size="14" font-weight="700" text-anchor="middle" fill="#3b1f7a">${l}</text>`;
       s += m(115, 150, 'A') + m(262, 150, 'B') + m(365, 60, 'C');
       s += `<text x="190" y="100" class="t-cap" text-anchor="middle">bisagras ← | → manija</text>`;
+    } else if (n === 'marcas') {
+      const a = { x: 70, y: 90 }, b = { x: 350, y: 90 }, pts = Sim.ruta(a, b);
+      s = `<path d="${Sim.d(pts)}" fill="none" stroke="#111" stroke-width="2"/><g transform="translate(210 90) scale(2.4) translate(-210 -90)">${Sim.marcas(pts, ['F', 'R', 'T'])}</g>`;
+      s += Sim.lum(a.x, a.y, { zona: 'a' }) + Sim.sw(b.x, b.y, 'S', { label: 'a' });
     } else if (n === 'ppos') {
       const el = [{ k: 'OS', x: 70, y: 60, l: 'OS-1' }, { k: 'PP', x: 210, y: 60, l: 'PP-1' }, { k: 'lum', x: 320, y: 60 }, { k: 'lum', x: 320, y: 140 }];
-      s = tramoSVG(el[0], el[1], 'control') + tramoSVG(el[1], el[2], 'controlado') + tramoSVG(el[2], el[3], 'controlado') + el.map(elemSVG).join('');
+      s = tramoSVG(el[0], el[1], 'control', { marcas: true }) + tramoSVG(el[1], el[2], 'controlado', { marcas: true }) + tramoSVG(el[2], el[3], 'controlado', { marcas: true }) + el.map(elemSVG).join('');
     }
     return `<svg class="plano mini" viewBox="0 0 420 180" role="img" aria-label="Escena">${s}</svg>`;
   }
@@ -108,9 +113,10 @@ const App = (() => {
   function heroPlano() {
     const el = [{ k: 'tab', x: 60, y: 210 }, { k: 'lum', x: 180, y: 90, z: 'a' }, { k: 'lum', x: 330, y: 90, z: 'a' }, { k: 'lumE', x: 330, y: 210, z: 'a' }, { k: 'S', x: 180, y: 290 }];
     let s = Sim.muros([[120, 40, 400, 320]]) + Sim.puerta({ h: [140, 320], o: [210, 320], s: 1 });
-    s += tramoSVG(el[0], el[1], 'cola', { tag: 'TA-1' }) + tramoSVG(el[1], el[2], 'controlado') + tramoSVG(el[2], el[3], 'controlado') + tramoSVG(el[2], el[3], 'emergencia', { off: 12 }) + tramoSVG(el[1], el[4], 'apagador', { off: -20 });
+    const M = { marcas: true };
+    s += tramoSVG(el[0], el[1], 'cola', { tag: 'TA-1', marcas: true }) + tramoSVG(el[1], el[2], 'controlado', M) + tramoSVG(el[2], el[3], 'controlado', M) + tramoSVG(el[2], el[3], 'emergencia', { off: 12, marcas: true }) + tramoSVG(el[1], el[4], 'apagador', { off: -20, marcas: true });
     el[1].lit = el[2].lit = el[3].lit = true;
-    s += Sim.tablero(60, 210) + Sim.lum(180, 90, { lit: 1, zona: 'a' }) + Sim.lum(330, 90, { lit: 1, zona: 'a' }) + Sim.lum(330, 210, { lit: 1, emerg: 1, zona: 'a' }) + Sim.sw(180, 290, 'S', { on: 1 });
+    s += Sim.tablero(60, 210) + Sim.lum(180, 90, { lit: 1, zona: 'a' }) + Sim.lum(330, 90, { lit: 1, zona: 'a' }) + Sim.lum(330, 210, { lit: 1, emerg: 1, zona: 'a' }) + Sim.sw(180, 290, 'S', { on: 1, label: 'a' });
     return `<svg class="plano" viewBox="0 0 440 340" role="img" aria-label="Ejemplo de planta cableada">${Sim.reticula([0, 0, 440, 340])}${s}</svg>`;
   }
 
@@ -228,11 +234,14 @@ const App = (() => {
   }
   function simbologia() {
     const ks = ['S', 'S3', 'S4', 'SD', 'PP', 'OS', 'PC'];
-    return `<details class="conv"><summary>Simbología (provisional, pendiente de homologar)</summary><div class="simb">${ks.map(k => `
+    const linea = (cond, col) => { const pts = [[4, 30], [66, 30]]; return `<path d="M4 30H66" stroke="${col}" stroke-width="1.6"/>${Sim.marcas(pts, cond, col)}`; };
+    return `<details class="conv"><summary>Simbología (estilo de los planos de la empresa; PP, OS y PC provisionales)</summary><div class="simb">${ks.map(k => `
       <div><svg viewBox="0 0 70 60" width="70" height="60">${Sim.dispositivo(k, 35, 30)}</svg><span>${NOMBRE_DISP[k]}</span></div>`).join('')}
-      <div><svg viewBox="0 0 70 60" width="70" height="60">${Sim.lum(35, 30, {})}</svg><span>Luminaria</span></div>
-      <div><svg viewBox="0 0 70 60" width="70" height="60">${Sim.lum(35, 30, { emerg: 1 })}</svg><span>Luminaria de emergencia</span></div>
-      <div><svg viewBox="0 0 70 60" width="70" height="60">${Sim.tablero(35, 36)}</svg><span>Tablero</span></div></div></details>`;
+      <div><svg viewBox="0 0 70 60" width="70" height="60">${Sim.lum(35, 30, {})}</svg><span>Luminaria panel LED 2x4</span></div>
+      <div><svg viewBox="0 0 70 60" width="70" height="60">${Sim.lum(35, 30, { emerg: 1 })}</svg><span>Luminaria con balastro de emergencia</span></div>
+      <div><svg viewBox="0 0 70 60" width="70" height="60">${Sim.tablero(35, 36)}</svg><span>Tablero</span></div>
+      <div><svg viewBox="0 0 70 60" width="70" height="60">${linea(['F', 'R', 'T'], '#111')}</svg><span>Canalización: una raya por conductor, "_/" = tierra</span></div>
+      <div><svg viewBox="0 0 70 60" width="70" height="60">${linea(['F'], '#d32f2f')}</svg><span>Cableado de luminaria de emergencia</span></div></div></details>`;
   }
 
   function cabeza(t, i, n) {
