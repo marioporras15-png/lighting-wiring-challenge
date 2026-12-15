@@ -47,6 +47,8 @@ main{max-width:1320px;margin:auto;padding:16px 16px 60px}
 .plano text{font-family:Overpass,system-ui,sans-serif}
 .plano .t-lbl{font-size:11px;font-weight:700;fill:#333}
 .plano .t-zona{font-size:13px;font-weight:800;fill:#3b1f7a;font-style:italic}
+.plano .t-cond{font-size:12px;font-weight:700;fill:#333;font-family:Arial,sans-serif;paint-order:stroke;stroke:#fff;stroke-width:3px}
+.plano .t-cond.q{font-size:18px;fill:#b8860b}
 .plano .t-cap{font-size:12px;font-weight:700;fill:#555;letter-spacing:.02em}
 .plano .t-cuarto{font-size:15px;font-weight:800;fill:#9a9aa6;letter-spacing:.06em}
 .plano .t-q{font-size:20px;font-weight:800;fill:#10b3ad}
@@ -161,3 +163,4 @@ tr.yo{background:var(--bg2);font-weight:700}
 .aviso-c{color:var(--warn);font-size:13px;margin:4px 0}
 .quiebre{cursor:move}
 .cond .ais{font-size:11px;opacity:.75;font-weight:400}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:1.5px solid #9a9a9a;margin-right:6px;vertical-align:-1px}
